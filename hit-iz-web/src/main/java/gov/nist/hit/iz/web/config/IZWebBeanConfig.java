@@ -27,7 +27,6 @@ import gov.nist.hit.core.hl7v2.service.HL7V2ValidationReportConverter;
 import gov.nist.hit.core.hl7v2.service.impl.HL7V2MessageParserImpl;
 import gov.nist.hit.core.hl7v2.service.impl.HL7V2ResourceLoaderImpl;
 import gov.nist.hit.core.hl7v2.service.impl.HL7V2ValidationReportConverterImpl;
-import gov.nist.hit.core.service.ResourceLoader;
 import gov.nist.hit.core.service.exception.ProfileParserException;
 import gov.nist.hit.iz.service.IZHL7V2MessageValidatorImpl;
 import gov.nist.hit.iz.service.SOAPValidationReportGenerator;
@@ -57,8 +56,14 @@ public class IZWebBeanConfig {
 		return new HL7V2MessageParserImpl();
 	}
 
+	// Declared with the concrete class on purpose: the hl7v2 controllers of the
+	// framework inject HL7V2ResourceLoaderImpl, and before this bean exists Spring
+	// can only match an injection point against the declared return type. With
+	// the abstract ResourceLoader here the context failed to start whenever one of
+	// those controllers was created before the first bean that asks for a
+	// ResourceLoader, which depends on the order of the jars in WEB-INF/lib.
 	@Bean
-	public ResourceLoader resourceLoader() throws JsonProcessingException, ProfileParserException, IOException {
+	public HL7V2ResourceLoaderImpl resourceLoader() throws JsonProcessingException, ProfileParserException, IOException {
 		HL7V2ResourceLoaderImpl rs = new HL7V2ResourceLoaderImpl();
 		return rs;
 	}
