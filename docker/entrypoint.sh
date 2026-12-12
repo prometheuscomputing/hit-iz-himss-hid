@@ -22,8 +22,9 @@ cat > /usr/local/tomcat/conf/context.xml <<XML
        suites on 2026-10-19 and 2026-10-20; this tool runs the same framework
        code). maxWaitMillis turns exhaustion into an error after ten seconds
        that frees its connections instead of a freeze; removeAbandoned closes
-       and logs a connection held past five minutes. Same sizes as the suites
-       (10 and 20). -->
+       and logs a connection held past five minutes. Sized at 8 and 12 so
+       that all tools together stay under the connection limit of the shared
+       database. -->
   <Resource auth="Container"
     driverClassName="com.mysql.jdbc.Driver" maxTotal="8" maxIdle="8"
     maxWaitMillis="10000" validationQuery="SELECT 1" validationQueryTimeout="5"
