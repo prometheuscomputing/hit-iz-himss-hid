@@ -13,15 +13,30 @@ cat > /usr/local/tomcat/conf/context.xml <<XML
   <WatchedResource>WEB-INF/tomcat-web.xml</WatchedResource>
   <WatchedResource>\${catalina.base}/conf/web.xml</WatchedResource>
 
+  <!-- Pool settings use the DBCP2 names Tomcat 9 reads. The old file had the
+       DBCP1 names (maxActive, maxWait), which Tomcat 9 ignores, so each pool
+       ran with 8 connections and an unbounded wait. Saving a validation holds
+       one connection while it asks the same pool for a second one, so once
+       eight requests each held one, every thread waited on the others and the
+       tool stayed frozen until the task was replaced (the two immunization
+       suites on 2026-10-19 and 2026-10-20; this tool runs the same framework
+       code). maxWaitMillis turns exhaustion into an error after ten seconds
+       that frees its connections instead of a freeze; removeAbandoned closes
+       and logs a connection held past five minutes. Same sizes as the suites
+       (10 and 20). -->
   <Resource auth="Container"
-    driverClassName="com.mysql.jdbc.Driver" maxActive="100" maxIdle="30"
-    maxWait="10000" name="jdbc/base_tool_account_jndi"
+    driverClassName="com.mysql.jdbc.Driver" maxTotal="8" maxIdle="8"
+    maxWaitMillis="10000" validationQuery="SELECT 1" validationQueryTimeout="5"
+    removeAbandonedOnBorrow="true" removeAbandonedTimeout="300" logAbandoned="true"
+    name="jdbc/base_tool_account_jndi"
     password="${DB_PASSWORD}" type="javax.sql.DataSource"
     url="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_ACCOUNT_NAME}"
     username="${DB_USER}" />
   <Resource auth="Container"
-    driverClassName="com.mysql.jdbc.Driver" maxActive="100" maxIdle="30"
-    maxWait="10000" name="jdbc/base_tool_jndi"
+    driverClassName="com.mysql.jdbc.Driver" maxTotal="12" maxIdle="6"
+    maxWaitMillis="10000" validationQuery="SELECT 1" validationQueryTimeout="5"
+    removeAbandonedOnBorrow="true" removeAbandonedTimeout="300" logAbandoned="true"
+    name="jdbc/base_tool_jndi"
     password="${DB_PASSWORD}" type="javax.sql.DataSource"
     url="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}"
     username="${DB_USER}" />

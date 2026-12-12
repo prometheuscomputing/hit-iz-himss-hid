@@ -45,6 +45,21 @@ for _ in $(seq 1 60); do
   if [ "$code" = "200" ]; then
     domains="$(curl -s --max-time 10 "http://localhost:${HOST_PORT}/immunization-himss/api/domains" || true)"
     if echo "$domains" | grep -q '"name"'; then
+      # Both connection pools must be configured with the names Tomcat 9
+      # reads. With the old DBCP1 names (maxActive, maxWait) Tomcat only logs
+      # a warning and runs each pool with 8 connections and an unbounded wait.
+      if docker logs smoke-app 2>&1 | grep -q 'is not used in DBCP2'; then
+        echo "Smoke test failed: context.xml has pool settings Tomcat ignores" >&2
+        docker logs smoke-app 2>&1 | grep 'is not used in DBCP2' >&2
+        exit 1
+      fi
+      for name in maxTotal maxWaitMillis; do
+        count="$(docker exec smoke-app grep -c "${name}=" /usr/local/tomcat/conf/context.xml || true)"
+        if [ "$count" != "2" ]; then
+          echo "Smoke test failed: ${name} is set on ${count} of the 2 connection pools" >&2
+          exit 1
+        fi
+      done
       echo "Smoke test passed: http://localhost:${HOST_PORT}/immunization-himss/"
       exit 0
     fi
